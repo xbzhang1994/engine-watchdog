@@ -26,13 +26,18 @@
 
 ## 快速开始
 
-### 1. 下载
+### 1. 获取
 
-从 [Releases](https://github.com/你的仓库/releases) 下载对应平台的二进制包,解压后得到:
+**方式 A:下载已编译的版本(推荐)**
+
+从 [Releases](https://github.com/xbzhang1994/engine-watchdog/releases) 下载对应架构的压缩包:
+`engine-watchdog-<版本>-linux-amd64.tar.gz` 或 `engine-watchdog-<版本>-linux-arm64.tar.gz`。
+
+解压后得到:
 
 - `engine-watchdog` (Linux amd64 或 arm64)
 - `config.json` / `settings.json` (已是可用配置,直接改即可)
-- `engine-watchdog.sh` (启动控制脚本)
+- `engine-watchdog.sh` (控制脚本)
 - `engine-watchdog.service` (systemd 服务模板)
 
 解压后先赋可执行权限:
@@ -40,6 +45,18 @@
 ```bash
 chmod +x engine-watchdog engine-watchdog.sh
 ```
+
+**方式 B:自己编译**
+
+需要 Go 1.19+:
+
+```bash
+git clone git@github.com:xbzhang1994/engine-watchdog.git
+cd engine-watchdog
+bash build.sh v1.0.0
+```
+
+产物是两个可直接部署的目录:`dist/engine-watchdog-linux-amd64/` 和 `dist/engine-watchdog-linux-arm64/`。
 
 ### 2. 配置
 

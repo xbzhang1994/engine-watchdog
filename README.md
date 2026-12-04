@@ -179,8 +179,8 @@ cat logs/cmd-my-service-start-20261203-120000.log
    导致 `start.sh` 找不到 java 或依赖库而启动失败。推荐写法:
 
    ```json
-   "stop":  "source /etc/profile && cd /data/app/bin && /bin/bash start.sh stop || true",
-   "start": "source /etc/profile && cd /data/app/bin && /bin/bash start.sh daemon"
+   "stop":  "source /etc/profile && cd /opt/your-app/bin && /bin/bash start.sh stop || true",
+   "start": "source /etc/profile && cd /opt/your-app/bin && /bin/bash start.sh daemon"
    ```
 
    要点:`source /etc/profile` 加载环境变量;先 `cd` 到脚本目录;用 `/bin/bash` 显式调用脚本。

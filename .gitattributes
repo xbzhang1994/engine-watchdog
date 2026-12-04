@@ -1,0 +1,8 @@
+# 仓库内统一使用 LF 换行。脚本从 Windows 提交后仍能在 Linux 上直接执行。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gz binary
+*.tar binary
+*.exe binary

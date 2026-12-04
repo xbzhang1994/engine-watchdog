@@ -1,0 +1,11 @@
+{
+  "engines": [
+    {
+      "name": "tuling-asrc",
+      "port": 0,
+      "cron": "0 4 * * *",
+      "stop": "source /etc/profile && cd /data/iflytek/engine/lib/tuling-asrc/bin && /bin/bash start.sh stop || true",
+      "start": "source /etc/profile && cd /data/iflytek/engine/lib/tuling-asrc/bin && /bin/bash start.sh daemon"
+    }
+  ]
+}

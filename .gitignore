@@ -1,0 +1,28 @@
+# 构建产物
+/dist/
+/engine-watchdog
+/engine-watchdog-*
+
+# 日志
+/logs/
+*.log
+
+# 本地配置
+/config.json
+/settings.json
+
+# Go
+/.gocache/
+/go.work
+/go.work.sum
+
+# IDE
+/.vscode/
+/.idea/
+*.swp
+*.swo
+*~
+
+# 临时文件
+*.tmp
+*.bak

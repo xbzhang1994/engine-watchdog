@@ -1,0 +1,16 @@
+[Unit]
+Description=Engine Watchdog
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/engine-watchdog
+ExecStart=/opt/engine-watchdog/engine-watchdog -config /opt/engine-watchdog/config.json
+Restart=on-failure
+RestartSec=10s
+# 必须保留: 否则 systemctl stop/restart 会连带杀掉看门狗自己启动的引擎进程
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

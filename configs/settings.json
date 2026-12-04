@@ -1,0 +1,12 @@
+{
+  "log_dir": "logs",
+  "log_level": "info",
+  "log_max_days": 30,
+  "interval": "10s",
+  "fail_threshold": 3,
+  "start_timeout": "5m",
+  "stop_timeout": "30s",
+  "restart_window": "10m",
+  "max_restarts": 5,
+  "default_start_delay": 5
+}

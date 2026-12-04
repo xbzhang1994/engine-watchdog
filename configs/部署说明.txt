@@ -1,0 +1,140 @@
+engine-watchdog 部署说明
+=========================
+
+本目录内容(文件名就是正式文件名,不需要再复制或改名):
+  engine-watchdog           可执行文件(Linux 二进制)
+  config.json               引擎配置,直接编辑这个文件
+  settings.json             全局参数,直接编辑这个文件
+  engine-watchdog.sh        控制脚本(start/stop/restart/status/check,以及 install/uninstall)
+  engine-watchdog.service   systemd 服务模板,由 ./engine-watchdog.sh install 自动安装
+  README.md                 完整文档
+
+
+一、上传并赋可执行权限
+----------------------
+把整个目录上传到服务器,例如 /opt/engine-watchdog:
+
+  mkdir -p /opt/engine-watchdog
+  # 上传后执行:
+  chmod +x /opt/engine-watchdog/engine-watchdog /opt/engine-watchdog/engine-watchdog.sh
+
+注意:通过 zip 打包上传会丢失可执行权限,必须执行上面的 chmod。
+
+
+二、改配置
+----------
+config.json 已经预置了一个可用示例,直接编辑即可:
+
+  vi /opt/engine-watchdog/config.json
+
+每个引擎的字段:
+  name        引擎名,只能字母数字和 . _ -
+  port        健康检查端口。写 0 表示不做端口检测
+  cron        定时重启表达式,5 段(分 时 日 月 周)。空字符串表示不做定时重启
+  stop        停止命令,可选,建议末尾加 || true
+  start       启动命令,必填
+  start_delay 启动后等多少秒再检测端口,不写则用 settings.json 的 default_start_delay
+
+  port 和 cron 至少要配置一个。
+
+settings.json 也已经是可用默认值,按需修改:
+
+  vi /opt/engine-watchdog/settings.json
+
+常改项:
+  log_dir              日志目录,相对路径以 config.json 所在目录为准(默认 logs)
+  interval             端口检测间隔(默认 10s)
+  fail_threshold       连续失败几次判定宕机(默认 3)
+  start_timeout        启动后等端口就绪的最长时间(默认 5m)
+  stop_timeout         停止命令最长执行时间(默认 30s)
+  restart_window       重启次数统计窗口(默认 10m)
+  max_restarts         窗口内最多自动重启次数(默认 5)
+  log_max_days         日志保留天数(默认 30)
+  default_start_delay  全局默认启动延迟秒数(默认 5)
+
+重要:start/stop 命令建议先手动加载环境变量,否则可能找不到 java 等。
+
+  stop:  source /etc/profile && cd /你的目录 && /bin/bash start.sh stop || true
+  start: source /etc/profile && cd /你的目录 && /bin/bash start.sh daemon
+
+如果目标机器只有 sh(dash) 没有 bash,把 source 换成 .(英文句点)。
+
+
+三、校验配置(不改动任何东西)
+------------------------------
+  /opt/engine-watchdog/engine-watchdog.sh check
+
+输出"配置有效: N 个引擎"即正确。配置里出现未知字段或写错会直接报错并指出位置。
+
+
+四、启动
+--------
+方式 A:systemd(推荐,开机自启,一条命令装好)
+  cd /opt/engine-watchdog
+  sudo ./engine-watchdog.sh install
+
+  脚本会自动完成:
+    1. 按当前实际目录生成 /etc/systemd/system/engine-watchdog.service
+       (包内的 engine-watchdog.service 是模板,路径会被自动替换)
+    2. systemctl daemon-reload
+    3. systemctl enable(开机自启)
+    4. systemctl start
+
+  不需要手工复制 service 文件,也不需要手工改 ExecStart 里的路径。
+
+  查看状态: systemctl status engine-watchdog
+  停止:     systemctl stop engine-watchdog
+  卸载服务: sudo ./engine-watchdog.sh uninstall
+
+  重要:模板里的 KillMode=process 会被原样带进服务文件,不要删。
+  systemd 默认的 control-group 会在停止看门狗时,把它启动的引擎一起杀掉。
+
+方式 B:控制脚本(没有 systemd 或不想用 systemd 时)
+  cd /opt/engine-watchdog
+  sudo ./engine-watchdog.sh start    # 启动
+  ./engine-watchdog.sh status        # 查看状态
+  ./engine-watchdog.sh restart       # 重启看门狗(不影响引擎)
+  ./engine-watchdog.sh stop          # 停止看门狗(不影响引擎)
+  ./engine-watchdog.sh check         # 只校验配置
+  控制台输出写在 logs/engine-watchdog-console.log。
+
+方式 C:前台调试
+  /opt/engine-watchdog/engine-watchdog -config /opt/engine-watchdog/config.json
+
+
+五、看日志
+----------
+  # 主日志(按天切割)
+  tail -f /opt/engine-watchdog/logs/engine-watchdog-$(date +%Y-%m-%d).log
+
+  # 命令输出(某次 start/stop 的详细输出)
+  ls -lt /opt/engine-watchdog/logs/cmd-*.log | head
+
+
+六、注意
+--------
+1. start 命令必须是后台执行或很快退出。
+   如果写成常驻前台命令(例如直接 java -jar xxx.jar),看门狗会一直等端口超时。
+   正确写法示例:
+     cd /opt/app && nohup java -jar app.jar </dev/null >/dev/null 2>&1 &
+
+2. 预置的 config.json 里用的是 port=0 + 每天 4 点定时重启。
+   如果要启用端口健康检查(宕机自动拉起),把 port 改成引擎实际监听的端口。
+   端口填错会导致看门狗误判宕机并反复重启引擎,上线前务必核对。
+
+3. 服务器没有 bash 也能用。看门狗启动时会在日志里打印实际使用的 shell:
+     shell=/bin/bash  或  shell=/bin/sh
+
+4. 看门狗自身退出不会带走引擎;但用 systemctl 停服务时,引擎是否被带走取决于 KillMode。
+
+   情况一:直接结束看门狗进程(例如 kill 看门狗PID、Ctrl+C、./engine-watchdog.sh stop)。
+            引擎继续运行。因为引擎是用 setsid 启动的,不在看门狗的进程组里。
+
+   情况二:执行 systemctl stop engine-watchdog 或 systemctl restart engine-watchdog。
+            这时由 systemd 决定杀哪些进程。
+            - 默认 KillMode=control-group:会杀掉该服务 cgroup 内的所有进程。
+              引擎虽然换了进程组,但仍在同一个 cgroup 里,所以会被一起杀掉。
+            - 写了 KillMode=process:只杀看门狗主进程,引擎保留。
+
+   结论:用 systemd 托管时,service 文件里的 KillMode=process 必须保留,
+        否则 systemctl stop/restart engine-watchdog 会顺带把引擎停掉。
